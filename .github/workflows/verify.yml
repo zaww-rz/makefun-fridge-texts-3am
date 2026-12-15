@@ -1,0 +1,32 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run entry program
+        run: python3 -P -s main.py
+      - name: Check entry file
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          p = pathlib.Path("/output/entry.txt")
+          if not p.exists():
+              sys.exit("/output/entry.txt missing")
+          text = p.read_text(encoding="utf-8")
+          lines = text.splitlines()
+          if len(lines) != 1:
+              sys.exit(f"expected exactly one line, got {len(lines)}")
+          n = len(lines[0])
+          if not 1 <= n <= 160:
+              sys.exit(f"entry length {n} outside 1-160 characters")
+          if not lines[0].strip():
+              sys.exit("entry is only whitespace")
+          print(f"OK: {n} characters")
+          print(lines[0])
+          PY
